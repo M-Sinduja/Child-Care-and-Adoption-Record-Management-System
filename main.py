@@ -1,81 +1,110 @@
-from fastapi import FastAPI, Query, Path, Body
+
+from fastapi import FastAPI, Query, Path as ApiPath, HTTPException
+from pydantic import BaseModel, Field
 from typing import Optional
+import sqlite3
+import os
 
-app = FastAPI()
+app = FastAPI(
+    title="Child Care and Adoption Record Management System",
+    description="API for managing child care records",
+    version="1.0"
+)
 
-# Sample Child Records
-children = [
-    {
-        "id": 1,
-        "child_name": "Rohith",
-        "age": 8,
-        "gender": "Male",
-        "health_status": "Healthy",
-        "education_status": "School Enrolled",
-        "care_home_name": "Sunshine Child Care Home",
-        "admission_date": "2026-10-10",
-        "care_status": "In Care"
-    },
-    {
-        "id": 2,
-        "child_name": "Prasanna",
-        "age": 10,
-        "gender": "Female",
-        "health_status": "Healthy",
-        "education_status": "School Enrolled",
-        "care_home_name": "Sunshine Child Care Home",
-        "admission_date": "2026-09-15",
-        "care_status": "Under Review"
-    },
-    {
-        "id": 3,
-        "child_name": "Tanay",
-        "age": 6,
-        "gender": "Male",
-        "health_status": "Needs Medical Attention",
-        "education_status": "Not Enrolled",
-        "care_home_name": "Little Stars Care Home",
-        "admission_date": "2026-11-05",
-        "care_status": "In Care"
-    },
-    {
-        "id": 4,
-        "child_name": "Dimple",
-        "age": 5,
-        "gender": "Female",
-        "health_status": "Healthy",
-        "education_status": "School Enrolled",
-        "care_home_name": "Little Stars Care Home",
-        "admission_date": "2026-12-01",
-        "care_status": "Placed"
-    },
-    {
-        "id": 5,
-        "child_name": "Akhil",
-        "age": 12,
-        "gender": "Male",
-        "health_status": "Healthy",
-        "education_status": "Not Enrolled",
-        "care_home_name": "Sunshine Child Care Home",
-        "admission_date": "2026-08-20",
-        "care_status": "In Care"
-    }
-]
+# Database configuration
+DB_PATH = os.getenv("DB_PATH", "children.db")
+
+
+def get_connection():
+    connection = sqlite3.connect(DB_PATH)
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
+# Request model and validation
+class ChildRecord(BaseModel):
+    child_name: str = Field(min_length=1)
+    age: int = Field(ge=0, le=18)
+    gender: str
+    health_status: str
+    education_status: str
+    care_home_name: str = Field(min_length=1)
+    admission_date: str
+    care_status: str
+
+
+# Create database table
+def create_table():
+    with get_connection() as connection:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS children (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                child_name TEXT NOT NULL,
+                age INTEGER NOT NULL,
+                gender TEXT NOT NULL,
+                health_status TEXT NOT NULL,
+                education_status TEXT NOT NULL,
+                care_home_name TEXT NOT NULL,
+                admission_date TEXT NOT NULL,
+                care_status TEXT NOT NULL
+            )
+        """)
+
+        count = connection.execute(
+            "SELECT COUNT(*) FROM children"
+        ).fetchone()[0]
+
+        if count == 0:
+            sample_children = [
+                ("Rohith", 8, "Male", "Healthy", "School Enrolled",
+                 "Sunshine Child Care Home", "2026-10-10", "In Care"),
+                ("Prasanna", 10, "Female", "Healthy", "School Enrolled",
+                 "Sunshine Child Care Home", "2026-09-15", "Under Review"),
+                ("Tanay", 6, "Male", "Needs Medical Attention", "Not Enrolled",
+                 "Little Stars Care Home", "2026-11-05", "In Care"),
+                ("Dimple", 5, "Female", "Healthy", "School Enrolled",
+                 "Little Stars Care Home", "2026-12-01", "Placed"),
+                ("Akhil", 12, "Male", "Healthy", "Not Enrolled",
+                 "Sunshine Child Care Home", "2026-08-20", "In Care")
+            ]
+
+            connection.executemany("""
+                INSERT INTO children (
+                    child_name, age, gender, health_status,
+                    education_status, care_home_name, admission_date,
+                    care_status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, sample_children)
+
+
+create_table()
+
+
+def row_to_dict(row):
+    return dict(row)
 
 
 # 1. Home API
 @app.get("/")
 def home():
-    return {"message": "Welcome to Child Care Management System"}
+    return {
+        "message": "Welcome to Child Care Management System",
+        "status": "API is running"
+    }
 
 
-# 2. Get All Children
+# 2. Get all children
 @app.get("/children")
 def get_all_children():
-    return children
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT * FROM children ORDER BY id"
+        ).fetchall()
+
+    return [row_to_dict(row) for row in rows]
 
 
-# 3. Filter Children
+# 3. Filter children
 # Keep this route above /children/{child_id}
 @app.get("/children/filter")
 def filter_children(
@@ -85,150 +114,178 @@ def filter_children(
     education_status: Optional[str] = Query(None),
     care_home_name: Optional[str] = Query(None),
     care_status: Optional[str] = Query(None),
-    min_age: Optional[int] = Query(None),
-    max_age: Optional[int] = Query(None)
+    min_age: Optional[int] = Query(None, ge=0, le=18),
+    max_age: Optional[int] = Query(None, ge=0, le=18)
 ):
-    result = []
+    if min_age is not None and max_age is not None and min_age > max_age:
+        raise HTTPException(
+            status_code=400,
+            detail="Minimum age cannot be greater than maximum age"
+        )
 
-    for child in children:
+    query = "SELECT * FROM children WHERE 1=1"
+    values = []
 
-        if child_name is not None:
-            if child_name.lower() not in child["child_name"].lower():
-                continue
+    if child_name:
+        query += " AND LOWER(child_name) LIKE LOWER(?)"
+        values.append("%" + child_name + "%")
 
-        if gender is not None:
-            if gender.lower() != child["gender"].lower():
-                continue
+    if gender:
+        query += " AND LOWER(gender) = LOWER(?)"
+        values.append(gender)
 
-        if health_status is not None:
-            if health_status.lower() != child["health_status"].lower():
-                continue
+    if health_status:
+        query += " AND LOWER(health_status) = LOWER(?)"
+        values.append(health_status)
 
-        if education_status is not None:
-            if education_status.lower() != child["education_status"].lower():
-                continue
+    if education_status:
+        query += " AND LOWER(education_status) = LOWER(?)"
+        values.append(education_status)
 
-        if care_home_name is not None:
-            if care_home_name.lower() not in child["care_home_name"].lower():
-                continue
+    if care_home_name:
+        query += " AND LOWER(care_home_name) LIKE LOWER(?)"
+        values.append("%" + care_home_name + "%")
 
-        if care_status is not None:
-            if care_status.lower() != child["care_status"].lower():
-                continue
+    if care_status:
+        query += " AND LOWER(care_status) = LOWER(?)"
+        values.append(care_status)
 
-        if min_age is not None:
-            if child["age"] < min_age:
-                continue
+    if min_age is not None:
+        query += " AND age >= ?"
+        values.append(min_age)
 
-        if max_age is not None:
-            if child["age"] > max_age:
-                continue
+    if max_age is not None:
+        query += " AND age <= ?"
+        values.append(max_age)
 
-        result.append(child)
+    query += " ORDER BY id"
 
-    return result
+    with get_connection() as connection:
+        rows = connection.execute(query, values).fetchall()
+
+    return [row_to_dict(row) for row in rows]
 
 
-# 4. Get Child By ID
+# 4. Get child by ID
 @app.get("/children/{child_id}")
-def get_child_by_id(child_id: int = Path(...)):
-    for child in children:
-        if child["id"] == child_id:
-            return child
+def get_child_by_id(child_id: int = ApiPath(..., ge=1)):
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT * FROM children WHERE id = ?",
+            (child_id,)
+        ).fetchone()
 
-    return {"message": "Child not found"}
+    if row is None:
+        raise HTTPException(status_code=404, detail="Child not found")
+
+    return row_to_dict(row)
 
 
-# 5. Add New Child Record
-@app.post("/children")
-def add_child(child: dict = Body(...)):
+# 5. Add new child
+@app.post("/children", status_code=201)
+def add_child(child: ChildRecord):
+    data = child.model_dump()
 
-    required_fields = [
-        "child_name",
-        "age",
-        "gender",
-        "health_status",
-        "education_status",
-        "care_home_name",
-        "admission_date",
-        "care_status"
-    ]
+    data["child_name"] = data["child_name"].strip()
+    data["care_home_name"] = data["care_home_name"].strip()
 
-    for field in required_fields:
-        if field not in child or child[field] is None or child[field] == "":
-            return {"message": field + " is required"}
+    if not data["child_name"] or not data["care_home_name"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Child name and care home name cannot be empty"
+        )
 
-    if not isinstance(child["age"], int) or isinstance(child["age"], bool):
-        return {"message": "Age must be an integer"}
+    with get_connection() as connection:
+        cursor = connection.execute("""
+            INSERT INTO children (
+                child_name, age, gender, health_status,
+                education_status, care_home_name, admission_date,
+                care_status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            data["child_name"], data["age"], data["gender"],
+            data["health_status"], data["education_status"],
+            data["care_home_name"], data["admission_date"],
+            data["care_status"]
+        ))
 
-    if child["age"] < 0:
-        return {"message": "Age cannot be negative"}
+        new_id = cursor.lastrowid
 
-    if len(children) == 0:
-        new_id = 1
-    else:
-        new_id = max(c["id"] for c in children) + 1
-
-    new_child = child.copy()
-    new_child["id"] = new_id
-
-    children.append(new_child)
+        row = connection.execute(
+            "SELECT * FROM children WHERE id = ?",
+            (new_id,)
+        ).fetchone()
 
     return {
         "message": "Child record added successfully",
-        "child": new_child
+        "child": row_to_dict(row)
     }
 
 
-# 6. Update Child Record
+# 6. Update child
 @app.put("/children/{child_id}")
-def update_child(child_id: int = Path(...), child: dict = Body(...)):
+def update_child(child_id: int, child: ChildRecord):
+    data = child.model_dump()
 
-    for old_child in children:
+    data["child_name"] = data["child_name"].strip()
+    data["care_home_name"] = data["care_home_name"].strip()
 
-        if old_child["id"] == child_id:
+    if not data["child_name"] or not data["care_home_name"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Child name and care home name cannot be empty"
+        )
 
-            required_fields = [
-                "child_name",
-                "age",
-                "gender",
-                "health_status",
-                "education_status",
-                "care_home_name",
-                "admission_date",
-                "care_status"
-            ]
+    with get_connection() as connection:
+        existing = connection.execute(
+            "SELECT id FROM children WHERE id = ?",
+            (child_id,)
+        ).fetchone()
 
-            for field in required_fields:
-                if field not in child or child[field] is None or child[field] == "":
-                    return {"message": field + " is required"}
+        if existing is None:
+            raise HTTPException(status_code=404, detail="Child not found")
 
-            if not isinstance(child["age"], int) or isinstance(child["age"], bool):
-                return {"message": "Age must be an integer"}
+        connection.execute("""
+            UPDATE children SET
+                child_name = ?, age = ?, gender = ?, health_status = ?,
+                education_status = ?, care_home_name = ?, admission_date = ?,
+                care_status = ?
+            WHERE id = ?
+        """, (
+            data["child_name"], data["age"], data["gender"],
+            data["health_status"], data["education_status"],
+            data["care_home_name"], data["admission_date"],
+            data["care_status"], child_id
+        ))
 
-            if child["age"] < 0:
-                return {"message": "Age cannot be negative"}
+        row = connection.execute(
+            "SELECT * FROM children WHERE id = ?",
+            (child_id,)
+        ).fetchone()
 
-            updated_child = child.copy()
-            updated_child["id"] = child_id
-
-            old_child.update(updated_child)
-
-            return {
-                "message": "Child record updated successfully",
-                "child": old_child
-            }
-
-    return {"message": "Child not found"}
+    return {
+        "message": "Child record updated successfully",
+        "child": row_to_dict(row)
+    }
 
 
-# 7. Delete Child Record
+# 7. Delete child
 @app.delete("/children/{child_id}")
-def delete_child(child_id: int = Path(...)):
+def delete_child(child_id: int = ApiPath(..., ge=1)):
+    with get_connection() as connection:
+        existing = connection.execute(
+            "SELECT id FROM children WHERE id = ?",
+            (child_id,)
+        ).fetchone()
 
-    for child in children:
-        if child["id"] == child_id:
-            children.remove(child)
-            return {"message": "Child record deleted successfully"}
+        if existing is None:
+            raise HTTPException(status_code=404, detail="Child not found")
 
-    return {"message": "Child not found"}
+        connection.execute(
+            "DELETE FROM children WHERE id = ?",
+            (child_id,)
+        )
+
+    return {
+        "message": "Child record deleted successfully"
+    }
