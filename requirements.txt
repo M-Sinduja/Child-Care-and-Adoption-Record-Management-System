@@ -1,6 +1,6 @@
 fastapi
 uvicorn
-pydantic>=2.0
+pydantic
 streamlit
 requests
 pandas
