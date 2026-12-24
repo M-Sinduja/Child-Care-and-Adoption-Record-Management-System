@@ -2,12 +2,13 @@
 import streamlit as st
 import requests
 import pandas as pd
+import base64
+from pathlib import Path
 from datetime import date
-import html
 
-# --------------------------------------------------
+# ==================================================
 # PAGE CONFIGURATION
-# --------------------------------------------------
+# ==================================================
 
 st.set_page_config(
     page_title="Child Care Management System",
@@ -16,159 +17,247 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# --------------------------------------------------
-# CUSTOM DESIGN
-# --------------------------------------------------
+# ==================================================
+# BACKGROUND IMAGE
+# ==================================================
 
-st.markdown("""
+IMAGE_PATH = (
+    Path(__file__).parent
+    / "assets"
+    / "childcare_background.png"
+)
+
+if IMAGE_PATH.exists():
+    with open(IMAGE_PATH, "rb") as image_file:
+        encoded_image = base64.b64encode(
+            image_file.read()
+        ).decode("utf-8")
+
+    background_style = f"""
+        background-image:
+            linear-gradient(
+                rgba(248, 244, 237, 0.48),
+                rgba(248, 244, 237, 0.48)
+            ),
+            url("data:image/png;base64,{encoded_image}");
+    """
+else:
+    background_style = """
+        background:
+            linear-gradient(
+                135deg,
+                #f5e9dc,
+                #f3f0e8,
+                #e6f0e6
+            );
+    """
+
+# ==================================================
+# CUSTOM CSS DESIGN
+# ==================================================
+
+st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap');
 
-html, body, [class*="css"] {
+@import url(
+    'https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap'
+);
+
+html, body, [class*="css"] {{
     font-family: 'Nunito', sans-serif;
-}
+}}
 
-.stApp {
-    background: linear-gradient(
-        135deg,
-        #f1faf6 0%,
-        #f7fbff 55%,
-        #fffaf2 100%
-    );
-}
+.stApp {{
+    {background_style}
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}}
 
-[data-testid="stSidebar"] {
-    background: linear-gradient(
-        180deg,
-        #e3f4eb,
-        #f5faf6
-    );
-    border-right: 1px solid #d8e9df;
-}
+/* Main content */
 
-[data-testid="stSidebar"] h1 {
-    color: #155e52;
+[data-testid="stMain"],
+[data-testid="stMainBlockContainer"] {{
+    background: transparent !important;
+}}
+
+/* Sidebar */
+
+[data-testid="stSidebar"] {{
+    background: rgba(248, 244, 235, 0.94);
+    border-right: 1px solid #dfd0c0;
+}}
+
+/* Sidebar heading */
+
+[data-testid="stSidebar"] h1 {{
+    color: #654b3c;
     font-weight: 800;
-}
+}}
 
-.hero-title {
-    color: #14584f;
+/* Main headings */
+
+h1, h2, h3 {{
+    color: #654b3c;
+    font-weight: 800;
+}}
+
+/* Page title */
+
+.hero-title {{
+    color: #654b3c;
     font-size: 34px;
     font-weight: 800;
-    line-height: 1.2;
-}
+    line-height: 1.3;
+}}
 
-.hero-subtitle {
-    color: #647b75;
+.hero-subtitle {{
+    color: #75685e;
     font-size: 16px;
-    margin-bottom: 15px;
-}
+    margin-bottom: 20px;
+}}
 
-.eyebrow {
-    color: #168477;
+.eyebrow {{
+    color: #987052;
     font-weight: 800;
-    letter-spacing: 1.5px;
+    letter-spacing: 2px;
     font-size: 12px;
-}
+}}
 
-.section-heading {
-    color: #155e52;
-    font-size: 23px;
-    font-weight: 800;
-}
+/* Dashboard cards */
 
-.metric-card {
-    background: white;
-    border: 1px solid #e2eee8;
-    border-left: 5px solid #20a18d;
-    border-radius: 16px;
+.metric-card {{
+    background: rgba(255, 255, 255, 0.93);
+    border: 1px solid #e7d8c8;
+    border-left: 5px solid #a77b5a;
+    border-radius: 17px;
     padding: 20px;
     min-height: 115px;
-    box-shadow: 0 7px 22px rgba(31,92,78,0.07);
-}
+    box-shadow: 0 5px 18px rgba(75, 52, 35, 0.10);
+}}
 
-.metric-label {
-    color: #647b75;
+.metric-label {{
+    color: #76685e;
     font-size: 15px;
     font-weight: 700;
-}
+}}
 
-.metric-value {
-    color: #155e52;
+.metric-value {{
+    color: #654b3c;
     font-size: 32px;
     font-weight: 800;
     margin-top: 8px;
-}
+}}
 
-.metric-icon {
+.metric-icon {{
     float: right;
     font-size: 25px;
-}
+}}
 
-.info-panel {
-    background: white;
-    border: 1px solid #e2eee8;
-    border-radius: 16px;
-    padding: 20px;
-    box-shadow: 0 5px 18px rgba(31,92,78,0.05);
-}
+/* Information panel */
 
-.child-card {
-    background: white;
-    border: 1px solid #e2eee8;
-    border-radius: 16px;
-    padding: 18px;
-    margin-bottom: 14px;
-    box-shadow: 0 5px 18px rgba(31,92,78,0.06);
-}
+.info-panel {{
+    background: rgba(255, 255, 255, 0.90);
+    border: 1px solid #e7d8c8;
+    border-radius: 17px;
+    padding: 22px;
+    box-shadow: 0 5px 18px rgba(75, 52, 35, 0.08);
+}}
 
-.child-name {
-    color: #155e52;
-    font-size: 19px;
+/* Child cards */
+
+.child-card {{
+    background: rgba(255, 255, 255, 0.93);
+    border: 1px solid #e7d8c8;
+    border-left: 5px solid #a77b5a;
+    border-radius: 17px;
+    padding: 19px;
+    margin-bottom: 15px;
+    box-shadow: 0 5px 18px rgba(75, 52, 35, 0.10);
+}}
+
+.child-name {{
+    color: #654b3c;
+    font-size: 20px;
     font-weight: 800;
-}
+    margin-bottom: 10px;
+}}
 
-.child-meta {
-    color: #61746f;
+.child-meta {{
+    color: #75685e;
     font-size: 14px;
-    line-height: 1.8;
-}
+    line-height: 1.9;
+}}
 
-div.stButton > button,
-div.stFormSubmitButton > button {
-    background: linear-gradient(90deg, #168b7b, #20a18d);
+/* Forms */
+
+[data-testid="stForm"] {{
+    background: rgba(255, 255, 255, 0.90);
+    padding: 22px;
+    border: 1px solid #e7d8c8;
+    border-radius: 17px;
+}}
+
+/* Tables */
+
+[data-testid="stDataFrame"] {{
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #e7d8c8;
+    border-radius: 15px;
+    padding: 8px;
+}}
+
+/* Input boxes */
+
+.stTextInput input,
+.stNumberInput input,
+.stDateInput input {{
+    background: rgba(255, 255, 255, 0.97);
+    border-radius: 10px;
+}}
+
+/* Buttons */
+
+.stButton button,
+.stFormSubmitButton button {{
+    background: #987052;
     color: white;
     border: none;
     border-radius: 10px;
     font-weight: 800;
     padding: 10px 18px;
-}
+}}
 
-div.stButton > button:hover,
-div.stFormSubmitButton > button:hover {
-    background: #126f63;
+.stButton button:hover,
+.stFormSubmitButton button:hover {{
+    background: #76533c;
     color: white;
-}
+}}
 
-hr {
-    border-color: #dcebe4;
-}
+/* Dividers */
+
+hr {{
+    border-color: #dfcdbc;
+}}
+
 </style>
 """, unsafe_allow_html=True)
 
 
-# --------------------------------------------------
-# SIDEBAR AND BACKEND CONNECTION
-# --------------------------------------------------
+# ==================================================
+# SIDEBAR
+# ==================================================
 
 st.sidebar.markdown("# 🏡 Little Steps")
+
 st.sidebar.caption(
     "Child Care & Adoption Record Management"
 )
 
 BASE_URL = st.sidebar.text_input(
     "Backend URL",
-    value=" https://child-care-and-adoption-record-mwq0.onrender.com"
+    value="https://child-care-and-adoption-record-mwq0.onrender.com"
 ).strip().rstrip("/")
 
 page = st.sidebar.radio(
@@ -184,21 +273,32 @@ page = st.sidebar.radio(
 )
 
 st.sidebar.markdown("---")
-st.sidebar.markdown(
-    "🌱 **Every child deserves care, safety and a bright future.**"
-)
+
+st.sidebar.markdown("""
+### 💚 Our Mission
+
+Every child deserves love, care,
+protection and a brighter future.
+""")
+
+st.sidebar.markdown("---")
+
 st.sidebar.caption(
-    "Python • FastAPI • Streamlit • SQLite"
+    "Developed using Python, FastAPI, Streamlit and SQLite"
 )
 
 
-# --------------------------------------------------
+# ==================================================
 # API FUNCTIONS
-# --------------------------------------------------
+# ==================================================
 
 def show_api_error(response):
+
     try:
-        detail = response.json().get("detail", response.text)
+        detail = response.json().get(
+            "detail",
+            response.text
+        )
     except ValueError:
         detail = response.text
 
@@ -208,17 +308,20 @@ def show_api_error(response):
 
 
 def api_get(path, params=None):
+
     try:
         response = requests.get(
             f"{BASE_URL}{path}",
             params=params,
-            timeout=20
+            timeout=30
         )
 
         response.raise_for_status()
+
         return response.json()
 
     except requests.exceptions.RequestException as error:
+
         st.error(
             "Unable to connect to the backend. "
             "Please check your backend URL."
@@ -231,59 +334,81 @@ def api_get(path, params=None):
 
 
 def add_child(child_data):
+
     try:
         response = requests.post(
             f"{BASE_URL}/children",
             json=child_data,
-            timeout=20
+            timeout=30
         )
 
         if response.status_code in [200, 201]:
-            st.success("Child record added successfully!")
+
+            st.success(
+                "Child record added successfully!"
+            )
+
             st.rerun()
+
         else:
             show_api_error(response)
 
     except requests.exceptions.RequestException as error:
-        st.error(f"Unable to connect to backend: {error}")
+
+        st.error(f"Backend connection error: {error}")
 
 
 def update_child(child_id, child_data):
+
     try:
         response = requests.put(
             f"{BASE_URL}/children/{child_id}",
             json=child_data,
-            timeout=20
+            timeout=30
         )
 
         if response.status_code == 200:
-            st.success("Child record updated successfully!")
+
+            st.success(
+                "Child record updated successfully!"
+            )
+
             st.rerun()
+
         else:
             show_api_error(response)
 
     except requests.exceptions.RequestException as error:
-        st.error(f"Unable to connect to backend: {error}")
+
+        st.error(f"Backend connection error: {error}")
 
 
 def delete_child(child_id):
+
     try:
         response = requests.delete(
             f"{BASE_URL}/children/{child_id}",
-            timeout=20
+            timeout=30
         )
 
         if response.status_code == 200:
-            st.success("Child record deleted successfully!")
+
+            st.success(
+                "Child record deleted successfully!"
+            )
+
             st.rerun()
+
         else:
             show_api_error(response)
 
     except requests.exceptions.RequestException as error:
-        st.error(f"Unable to connect to backend: {error}")
+
+        st.error(f"Backend connection error: {error}")
 
 
 def get_children():
+
     data = api_get("/children")
 
     if isinstance(data, list):
@@ -292,9 +417,9 @@ def get_children():
     return []
 
 
-# --------------------------------------------------
+# ==================================================
 # COMMON OPTIONS
-# --------------------------------------------------
+# ==================================================
 
 GENDER_OPTIONS = [
     "Male",
@@ -319,17 +444,12 @@ CARE_OPTIONS = [
 ]
 
 
-# --------------------------------------------------
+# ==================================================
 # COMMON DESIGN FUNCTIONS
-# --------------------------------------------------
-
-def safe_text(value):
-    return html.escape(
-        str(value if value is not None else "")
-    )
-
+# ==================================================
 
 def page_heading(title, subtitle):
+
     st.markdown(
         '<div class="eyebrow">LITTLE STEPS · CHILD CARE</div>',
         unsafe_allow_html=True
@@ -347,37 +467,63 @@ def page_heading(title, subtitle):
 
 
 def metric_card(label, value, icon):
+
     st.markdown(f"""
         <div class="metric-card">
+
             <span class="metric-icon">{icon}</span>
-            <div class="metric-label">{label}</div>
-            <div class="metric-value">{value}</div>
+
+            <div class="metric-label">
+                {label}
+            </div>
+
+            <div class="metric-value">
+                {value}
+            </div>
+
         </div>
     """, unsafe_allow_html=True)
 
 
 def child_card(child):
+
+    child_name = child.get("child_name", "Unnamed")
+    child_id = child.get("id", "-")
+    age = child.get("age", "-")
+    gender = child.get("gender", "-")
+    health = child.get("health_status", "-")
+    education = child.get("education_status", "-")
+    care_home = child.get("care_home_name", "-")
+    care_status = child.get("care_status", "-")
+    admission_date = child.get("admission_date", "-")
+
     st.markdown(f"""
         <div class="child-card">
+
             <div class="child-name">
-                🧒 {safe_text(child.get("child_name", "Unnamed"))}
+                🧒 {child_name}
             </div>
 
             <div class="child-meta">
-                <b>Record ID:</b> {safe_text(child.get("id", "-"))}<br>
 
-                <b>Age:</b> {safe_text(child.get("age", "-"))} years<br>
+                <b>Record ID:</b> {child_id}<br>
 
-                <b>Gender:</b> {safe_text(child.get("gender", "-"))}<br>
+                <b>Age:</b> {age} years<br>
 
-                <b>Care Home:</b> {safe_text(child.get("care_home_name", "-"))}<br>
+                <b>Gender:</b> {gender}<br>
 
-                <b>Health:</b> {safe_text(child.get("health_status", "-"))}<br>
+                <b>Health:</b> {health}<br>
 
-                <b>Education:</b> {safe_text(child.get("education_status", "-"))}<br>
+                <b>Education:</b> {education}<br>
 
-                <b>Care Status:</b> {safe_text(child.get("care_status", "-"))}
+                <b>Care Home:</b> {care_home}<br>
+
+                <b>Admission Date:</b> {admission_date}<br>
+
+                <b>Care Status:</b> {care_status}
+
             </div>
+
         </div>
     """, unsafe_allow_html=True)
 
@@ -392,6 +538,7 @@ def make_payload(
     admission_date,
     care_status
 ):
+
     return {
         "child_name": child_name.strip(),
         "age": int(age),
@@ -404,9 +551,9 @@ def make_payload(
     }
 
 
-# --------------------------------------------------
-# GET CHILD RECORDS
-# --------------------------------------------------
+# ==================================================
+# FETCH RECORDS
+# ==================================================
 
 children = get_children()
 
@@ -417,49 +564,35 @@ children = get_children()
 
 if page == "Dashboard":
 
-    left, right = st.columns([1.35, 1])
+    page_heading(
+        "A Caring Place for Every Child 💚",
+        "Manage child care records with care, safety and responsibility."
+    )
 
-    with left:
+    st.markdown("""
+        <div class="info-panel">
 
-        page_heading(
-            "A Caring Place for Every Child 💚",
-            "A simple and welcoming space to manage child care and adoption records."
-        )
-
-        st.markdown("""
-            <div class="info-panel">
-                <div class="eyebrow">OUR PURPOSE</div>
-
-                <h3 style="color:#155e52;">
-                    Care · Protection · Opportunity
-                </h3>
-
-                <p style="color:#61746f;">
-                    Keep important child care information organised,
-                    support timely follow-up and make every record
-                    easier to manage.
-                </p>
+            <div class="eyebrow">
+                OUR PURPOSE
             </div>
-        """, unsafe_allow_html=True)
 
-    with right:
+            <h3>
+                Care · Protection · Opportunity
+            </h3>
 
-        # Keep the generated banner image in:
-        # assets/childcare_banner.png
+            <p>
+                Every child deserves a safe environment,
+                proper education and a brighter future.
+                This system helps organise and manage
+                important child care records.
+            </p>
 
-        try:
-            st.image(
-                "assets/childcare_banner.png",
-                use_container_width=True
-            )
-        except Exception:
-            st.info(
-                "Place the childcare banner image inside the assets folder."
-            )
+        </div>
+    """, unsafe_allow_html=True)
 
     st.markdown("")
 
-    # Calculate dashboard statistics from backend records
+    # Dashboard calculations
 
     total_children = len(children)
 
@@ -511,7 +644,7 @@ if page == "Dashboard":
     st.markdown("---")
 
     st.markdown(
-        '<div class="section-heading">📊 Child Care Overview</div>',
+        '<div class="section-heading">📊 Child Care Statistics</div>',
         unsafe_allow_html=True
     )
 
@@ -533,7 +666,7 @@ if page == "Dashboard":
 
             st.bar_chart(
                 status_data,
-                color="#20a18d"
+                color="#a77b5a"
             )
 
         with col2:
@@ -548,7 +681,7 @@ if page == "Dashboard":
 
             st.bar_chart(
                 gender_data,
-                color="#75a9d5"
+                color="#77a58b"
             )
 
         st.markdown("---")
@@ -560,18 +693,18 @@ if page == "Dashboard":
 
         recent_children = list(reversed(children[-3:]))
 
-        cols = st.columns(3)
+        columns = st.columns(3)
 
         for index, child in enumerate(recent_children):
 
-            with cols[index]:
+            with columns[index]:
                 child_card(child)
 
     else:
 
         st.info(
-            "No child records available. "
-            "Use Add Record to create your first record."
+            "No child records found. "
+            "Please add a child record."
         )
 
 
@@ -583,15 +716,17 @@ elif page == "View Records":
 
     page_heading(
         "📋 Child Records",
-        "View the child care information stored in your database."
+        "View all child care records stored in the database."
     )
 
     if children:
 
-        st.caption(f"Total records: {len(children)}")
+        st.success(
+            f"Total records available: {len(children)}"
+        )
 
         search_text = st.text_input(
-            "Quick search by child name or care home"
+            "🔍 Quick search by child name or care home"
         )
 
         shown_children = [
@@ -604,14 +739,14 @@ elif page == "View Records":
 
         if shown_children:
 
-            cols = st.columns(2)
+            columns = st.columns(2)
 
             for index, child in enumerate(shown_children):
 
-                with cols[index % 2]:
+                with columns[index % 2]:
                     child_card(child)
 
-            with st.expander("View all records in table format"):
+            with st.expander("View records in table format"):
 
                 st.dataframe(
                     pd.DataFrame(shown_children),
@@ -625,7 +760,7 @@ elif page == "View Records":
 
     else:
 
-        st.info("No child records found.")
+        st.info("No child records available.")
 
 
 # ==================================================
@@ -635,8 +770,8 @@ elif page == "View Records":
 elif page == "Search Records":
 
     page_heading(
-        "🔍 Find a Child Record",
-        "Use the filters below to find the record you need."
+        "🔍 Search Child Records",
+        "Find child records using different filters."
     )
 
     with st.form("search_form"):
@@ -645,7 +780,9 @@ elif page == "Search Records":
 
         with col1:
 
-            child_name = st.text_input("Child Name")
+            child_name = st.text_input(
+                "Child Name"
+            )
 
             gender = st.selectbox(
                 "Gender",
@@ -666,7 +803,9 @@ elif page == "Search Records":
 
         with col2:
 
-            care_home_name = st.text_input("Care Home Name")
+            care_home_name = st.text_input(
+                "Care Home Name"
+            )
 
             education_status = st.selectbox(
                 "Education Status",
@@ -722,18 +861,20 @@ elif page == "Search Records":
                 params=filters
             )
 
-            if isinstance(results, list) and results:
+            if isinstance(results, list):
 
-                st.success(
-                    f"{len(results)} matching record(s) found."
-                )
+                if results:
 
-                for child in results:
-                    child_card(child)
+                    st.success(
+                        f"{len(results)} matching record(s) found."
+                    )
 
-            elif results == []:
+                    for child in results:
+                        child_card(child)
 
-                st.info("No matching records found.")
+                else:
+
+                    st.info("No matching records found.")
 
 
 # ==================================================
@@ -743,17 +884,22 @@ elif page == "Search Records":
 elif page == "Add Record":
 
     page_heading(
-        "➕ Add a Child Record",
-        "Enter the child's details carefully and save them."
+        "➕ Add Child Record",
+        "Enter the child's information to create a new record."
     )
 
-    with st.form("add_form", clear_on_submit=True):
+    with st.form(
+        "add_form",
+        clear_on_submit=True
+    ):
 
         col1, col2 = st.columns(2)
 
         with col1:
 
-            child_name = st.text_input("Child Name *")
+            child_name = st.text_input(
+                "Child Name *"
+            )
 
             age = st.number_input(
                 "Age",
@@ -779,7 +925,9 @@ elif page == "Add Record":
                 EDUCATION_OPTIONS
             )
 
-            care_home_name = st.text_input("Care Home Name *")
+            care_home_name = st.text_input(
+                "Care Home Name *"
+            )
 
             admission_date = st.date_input(
                 "Admission Date",
@@ -830,7 +978,7 @@ elif page == "Update Record":
 
     page_heading(
         "✏️ Update Child Record",
-        "Select an existing record and change the required details."
+        "Select a child and update the required information."
     )
 
     if children:
@@ -974,7 +1122,7 @@ elif page == "Delete Record":
 
     page_heading(
         "🗑️ Delete Child Record",
-        "Verify the selected record before deleting it."
+        "Select and confirm the child record you want to delete."
     )
 
     if children:
@@ -990,6 +1138,8 @@ elif page == "Delete Record":
         )
 
         child = child_options[selected_child]
+
+        st.markdown("### Selected Child Details")
 
         child_card(child)
 
@@ -1013,26 +1163,36 @@ elif page == "Delete Record":
         st.info("No records available to delete.")
 
 
-# --------------------------------------------------
+# ==================================================
 # FOOTER
-# --------------------------------------------------
+# ==================================================
 
 st.markdown("---")
 
 st.markdown("""
 <div style="
     text-align:center;
-    padding:15px;
-    color:#71847e;
+    padding:20px;
+    background:rgba(255,255,255,0.80);
+    border-radius:15px;
+    color:#765f50;
 ">
-    <b style="color:#155e52;">
-        Little Steps · Child Care & Adoption Record Management
-    </b>
-    <br>
-    Developed using Python, FastAPI, Streamlit and SQLite
-    <br>
-    <span style="font-size:13px;">
-        Care · Protection · A Brighter Future
-    </span>
+
+    <h3 style="color:#654b3c;">
+        🏡 Little Steps
+    </h3>
+
+    <b>Child Care and Adoption Record Management System</b>
+
+    <br><br>
+
+    Care • Protection • Education • A Brighter Future
+
+    <br><br>
+
+    <small>
+        Developed using Python, FastAPI, Streamlit and SQLite
+    </small>
+
 </div>
 """, unsafe_allow_html=True)
