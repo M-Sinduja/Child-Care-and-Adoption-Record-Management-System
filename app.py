@@ -3,6 +3,7 @@ import streamlit as st
 import requests
 import pandas as pd
 import html
+import base64
 from datetime import date
 
 # --------------------------------------------------
@@ -16,15 +17,37 @@ st.set_page_config(
 )
 
 # --------------------------------------------------
+# BACKGROUND IMAGE
+# --------------------------------------------------
+
+def set_background(image_path):
+    with open(image_path, "rb") as image:
+        encoded = base64.b64encode(image.read()).decode()
+
+    st.markdown(
+        f"""
+        <style>
+        .stApp {{
+            background-image: url("data:image/png;base64,{encoded}");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
+set_background("assets/childcare_background.png")
+
+
+# --------------------------------------------------
 # DESIGN AND CSS
 # --------------------------------------------------
 
 st.markdown("""
 <style>
-
-.stApp {
-    background: linear-gradient(120deg, #e8f5ec, #fff5e9);
-}
 
 /* SIDEBAR DESIGN */
 
@@ -544,7 +567,7 @@ if page == "Dashboard":
             unsafe_allow_html=True
         )
 
-        recent_children = children[-3:][::-1]
+        recent_children = children[-3::-1][::-1]
 
         cols = st.columns(3)
 
