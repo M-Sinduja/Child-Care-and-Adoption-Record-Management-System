@@ -84,7 +84,7 @@ st.sidebar.caption("Child Care and Adoption Record Management")
 
 BASE_URL = st.sidebar.text_input(
     "Backend URL",
-    value="http://127.0.0.1:8000"
+    value="https://child-care-and-adoption-record-mwq0.onrender.com"
 ).rstrip("/")
 
 
