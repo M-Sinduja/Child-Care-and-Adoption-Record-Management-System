@@ -255,7 +255,7 @@ st.sidebar.markdown("---")
 
 BASE_URL = st.sidebar.text_input(
     "🔗 Backend URL",
-    value="https://child-care-and-adoption-record-3sne.onrender.com"
+    value="https://child-care-and-adoption-record-ut16.onrender.com"
 ).strip().rstrip("/")
 
 st.sidebar.markdown("### ▦ MAIN MENU")
