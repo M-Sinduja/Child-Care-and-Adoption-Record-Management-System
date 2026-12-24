@@ -287,4 +287,4 @@ def delete_child(child_id: int = ApiPath(..., ge=1)):
 
     return {
         "message": "Child record deleted successfully"
-    }\
+    }
