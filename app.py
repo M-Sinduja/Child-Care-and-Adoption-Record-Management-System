@@ -139,15 +139,26 @@ st.markdown("""
     margin: 5px 0 !important;
 }
 
+/* REDUCE TOP EMPTY SPACE */
+
+.block-container {
+    padding-top: 1.2rem;
+    padding-bottom: 1rem;
+}
 /* MAIN TITLE */
 
 .main-title {
+    display: block;
     color: #08766d;
-    font-size: 34px;
+    font-size: 30px;
     font-weight: 800;
-    margin-bottom: 0;
+    line-height: 1.6;
+    padding: 8px 5px;
+    margin: 0;
+    width: 100%;
+    white-space: normal;
+    overflow: visible;
 }
-
 .subtitle {
     color: #526b65;
     font-size: 16px;
@@ -155,10 +166,12 @@ st.markdown("""
 
 /* HERO CARD */
 
+/* HERO CARD */
+
 .hero-card {
     background: rgba(255,255,255,0.88);
     border-radius: 18px;
-    padding: 25px;
+    padding: 20px 25px;
     border-left: 6px solid #13877c;
     margin: 15px 0 25px 0;
     box-shadow: 0 4px 15px rgba(0,0,0,0.06);
@@ -166,41 +179,62 @@ st.markdown("""
 
 .hero-card h2 {
     color: #08766d;
-    margin-bottom: 8px;
+    font-size: 26px;
+    font-weight: 700;
+    margin-top: 0;
+    margin-bottom: 2px;
+    line-height: 1.2;
 }
 
 .hero-card p {
     color: #365c55;
     font-size: 16px;
+    margin-top: 0;
+    margin-bottom: 2px;
+    line-height: 1.3;
 }
+
+.hero-card h6 {
+    color: #08766d;
+    font-size: 14px;
+    margin-top: 2px;
+    margin-bottom: 0;
+    line-height: 1.2;
+}
+
+/* DASHBOARD METRIC CARDS */
+
 
 /* DASHBOARD METRIC CARDS */
 
 .metric-card {
     background: rgba(255,255,255,0.96);
     border-radius: 17px;
-    padding: 20px;
-    min-height: 125px;
+    padding: 16px;
+    min-height: 190px;
     box-shadow: 0 4px 14px rgba(0,0,0,0.08);
     border-bottom: 5px solid #159b8e;
+    text-align: left;
 }
 
 .metric-card h4 {
     color: #475569;
-    font-size: 15px;
-    margin: 0;
+    font-size: 14px;
+    margin: 8px 0;
 }
 
 .metric-card h1 {
     color: #08766d;
-    font-size: 35px;
+    font-size: 32px;
     margin: 8px 0 0 0;
 }
 
 .metric-card p {
     font-size: 28px;
     margin: 0;
+    line-height: 1.2;
 }
+
 
 /* SECTION CARD */
 
@@ -461,10 +495,9 @@ children = get_children()
 if page == "Dashboard":
 
     st.markdown(
-        '<p class="main-title">🌈 WELCOME TO LITTLE STEPS 🏡</p>',
-        unsafe_allow_html=True
-    )
-
+    '<div class="main-title">🌈 WELCOME TO LITTLE STEPS 🏡</div>',
+    unsafe_allow_html=True
+)
     st.markdown(
         '<p class="subtitle">A smarter way to organise child care information and support effective record management.</p>',
         unsafe_allow_html=True
@@ -500,13 +533,16 @@ if page == "Dashboard":
         if child.get("care_status") == "Placed"
     )
 
-    col1, col2, col3, col4 = st.columns(4)
+    col1, col2, col3, col4 = st.columns(
+        [1, 1, 1, 1],
+        gap="small"
+    )
 
     metrics = [
         (col1, "👦🏻 👧🏻", "Total Children", total),
-        (col2, "🏠", "Currently In Care", in_care),
+        (col2, "🏡", "Currently In Care", in_care),
         (col3, "📋", "Under Review", under_review),
-        (col4, "❤️", "Placed", placed)
+        (col4, "💚", "Placed", placed)
     ]
 
     for col, emoji, label, value in metrics:
