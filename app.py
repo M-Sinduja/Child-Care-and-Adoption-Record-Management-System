@@ -354,7 +354,7 @@ st.sidebar.markdown(
         <p style="color:#315d55;font-weight:600;">
             care, safety and a bright future.
         </p>
-        <div style="font-size:35px;">👧🏻 👦🏻 🧒🏻</div>
+        <div style="font-size:35px;">👧🏻 👦🏻</div>
         <p style="font-size:12px;color:#08766d;">
             Python • FastAPI • Streamlit • SQLite
         </p>
@@ -462,7 +462,7 @@ def delete_child(child_id):
 # COMMON OPTIONS
 # --------------------------------------------------
 
-GENDER_OPTIONS = ["Male", "Female", "Other"]
+GENDER_OPTIONS = ["Male", "Female"]
 
 HEALTH_OPTIONS = [
     "Healthy",
