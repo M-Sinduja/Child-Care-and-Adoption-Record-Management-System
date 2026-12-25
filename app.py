@@ -1,4 +1,3 @@
-
 import streamlit as st
 import requests
 import pandas as pd
@@ -279,8 +278,10 @@ st.sidebar.markdown(
         <div class="brand-icon">🏡</div>
         <h1>Little Steps</h1>
         <p>
-            Child Care & Adoption<br>
-            Record Management
+            Child Care & Adoption Record Management
+        </p>
+        <p>
+           Care • Hope • New Beginnings
         </p>
     </div>
     """,
@@ -289,25 +290,26 @@ st.sidebar.markdown(
 
 st.sidebar.markdown("---")
 
-BASE_URL = st.sidebar.text_input(
-    "🔗 Backend URL",
-    value="https://child-care-and-adoption-record-ut16.onrender.com"
-).strip().rstrip("/")
+BASE_URL = "https://child-care-and-adoption-record-ut16.onrender.com"
 
 st.sidebar.markdown("### ▦ MAIN MENU")
 
-page = st.sidebar.radio(
-    "Navigation",
-    [
-        "Dashboard",
-        "View Records",
-        "Search Records",
-        "Add Record",
-        "Update Record",
-        "Delete Record"
-    ],
+menu_options = {
+    "🏡 Dashboard": "Dashboard",
+    "📋 View Records": "View Records",
+    "🔍 Search Records": "Search Records",
+    "➕ Add Record": "Add Record",
+    "✏️ Update Record": "Update Record",
+    "🗑️ Delete Record": "Delete Record"
+}
+
+selected_menu = st.sidebar.selectbox(
+    "Select Menu",
+    list(menu_options.keys()),
     label_visibility="collapsed"
 )
+
+page = menu_options[selected_menu]
 
 st.sidebar.markdown("---")
 
@@ -459,25 +461,23 @@ children = get_children()
 if page == "Dashboard":
 
     st.markdown(
-        '<p class="main-title">🏡 A Caring Place for Every Child 💚</p>',
+        '<p class="main-title">🌈 WELCOME TO LITTLE STEPS 🏡</p>',
         unsafe_allow_html=True
     )
 
     st.markdown(
-        '<p class="subtitle">A simple and welcoming space to manage child care and adoption records.</p>',
+        '<p class="subtitle">A smarter way to organise child care information and support effective record management.</p>',
         unsafe_allow_html=True
     )
 
     st.markdown(
         """
         <div class="hero-card">
-            <h2>Care • Protection • Opportunity</h2>
+            <h2>Every Child Deserves a Safe Place to Grow</h2>
             <p>
-                Keep important child care information organised,
-                support timely follow-up and make every record
-                easier to manage.
+                Manage children's personal details, health information, educational progress, care status, and adoption records — all through one simple and organised platform.
             </p>
-            <h2>♡</h2>
+            <h6>💚 Better Records. Thoughtful Care. Brighter Futures.</h6>
         </div>
         """,
         unsafe_allow_html=True
@@ -1009,17 +1009,3 @@ elif page == "Delete Record":
 # FOOTER
 # --------------------------------------------------
 
-st.markdown("---")
-
-st.markdown(
-    """
-    <div style="text-align:center;color:#42645c;padding:15px;">
-        ❤️ Child Care and Adoption Record Management System
-        <br>
-        Developed using Python • FastAPI • Streamlit • SQLite
-        <br>
-        <b>Little Steps - Every Child Matters</b>
-    </div>
-    """,
-    unsafe_allow_html=True
-)
