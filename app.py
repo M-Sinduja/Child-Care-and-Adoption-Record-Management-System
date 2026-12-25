@@ -4,6 +4,7 @@ import requests
 import pandas as pd
 import html
 import base64
+from pathlib import Path
 from datetime import date
 
 # --------------------------------------------------
@@ -20,7 +21,12 @@ st.set_page_config(
 # BACKGROUND IMAGE
 # --------------------------------------------------
 
+# --------------------------------------------------
+# BACKGROUND IMAGE
+# --------------------------------------------------
+
 def set_background(image_path):
+
     with open(image_path, "rb") as image:
         encoded = base64.b64encode(image.read()).decode()
 
@@ -39,7 +45,14 @@ def set_background(image_path):
         unsafe_allow_html=True
     )
 
-set_background("assets/childcare_background.png")
+
+# Get image from the same folder as app.py
+IMAGE_PATH = Path(__file__).parent / "childcare_background.png"
+
+if IMAGE_PATH.exists():
+    set_background(IMAGE_PATH)
+else:
+    st.warning("Background image not found!")
 
 
 # --------------------------------------------------
